@@ -76,12 +76,27 @@ nav button[aria-current=page]{color:var(--acc)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%}
 #stage.dark{background:radial-gradient(circle at 50% 30%,#2a1020,#09070d 72%)}
 #status{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute)}
+#fx{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95),rgba(200,240,74,.5) 35%,transparent 70%)}
+#fx.charge{animation:charge 1.6s ease-in forwards}#fx.flash{animation:flash .9s ease-out forwards}
+@keyframes charge{0%{opacity:0}20%{opacity:.25}40%{opacity:.1}60%{opacity:.45}80%{opacity:.2}100%{opacity:.9}}
+@keyframes flash{0%{opacity:1;background:#fff}100%{opacity:0}}
+#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-150%);z-index:30;max-width:min(92vw,440px);background:#1E2A12;border:1px solid #3B5A1A;color:var(--ink);border-radius:16px;padding:12px 16px;font-weight:600;box-shadow:0 10px 30px #0008;transition:transform .35s ease;display:flex;gap:10px;align-items:center}
+#toast.on{transform:translate(-50%,0)}
+.conf{position:absolute;width:8px;height:12px;top:40%;left:50%;border-radius:2px;pointer-events:none;animation:conf 1.4s ease-out forwards}
+@keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.medal{background:var(--card2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.medal b{font-size:14px;line-height:1.2}.medal small{color:var(--mute);font-size:12px;line-height:1.3}
+.medal.off svg{opacity:.35}.medal.off b{color:var(--mute)}
+#shChart svg{display:block;width:100%}
 </style>
 <div class="row"><div><span class="mute" id="hello">Olá</span><h1 id="pName">O teu parceiro</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span id="streak" hidden style="display:inline-flex;align-items:center;gap:5px;background:#2B3A12;color:var(--acc);border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 2 3 4"/></svg><span id="streakN">1x</span></span><span class="mute" id="lvlTag">Nível 1</span></div></div>
-<div id="stage" aria-label="O teu parceiro em 3D, arrasta para rodar"><span id="status">A carregar o motor 3D…</span></div>
+<div id="stage" aria-label="O teu parceiro em 3D, arrasta para rodar"><span id="status">A carregar o motor 3D…</span><div id="fx" aria-hidden="true"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div class="card row" style="padding:8px"><button id="stPrev" aria-label="Fase anterior">‹</button><div style="flex:1;text-align:center"><b id="stName">Fase</b><div class="mute" id="stInfo"></div></div><button id="stNext" aria-label="Fase seguinte">›</button></div>
 <div id="stageHome" hidden></div>
+<div class="card row" id="mood" style="padding:12px 14px;flex-wrap:nowrap;justify-content:flex-start;gap:12px"><span id="moodDot" style="width:12px;height:12px;border-radius:50%;flex:none;background:var(--acc)"></span><div style="flex:1"><b id="moodT">Humor</b><div class="mute" id="moodS" style="font-size:13px"></div></div></div>
 <div class="card"><div class="row"><span class="mute">Experiência</span><b class="big" style="font-size:24px" id="xpTot">0 XP</b></div><div class="bar" style="margin-top:10px"><i id="xpBar" style="width:0"></i></div><div class="mute" id="xpTxt" style="margin-top:6px;font-size:13px"></div></div>
 <div class="grid2" id="stats"></div>
 </section>
@@ -124,6 +139,7 @@ nav button[aria-current=page]{color:var(--acc)}
 </div>
 <div class="card"><div class="row"><span class="mute">Este mês</span><span id="weekTxt">0 de 15</span></div><div class="bar" style="margin-top:8px"><i id="weekBar" style="width:0"></i></div></div>
 <div class="card" id="team"></div>
+<div class="card" id="medals"></div>
 <button id="logout">Terminar sessão</button>
 <button id="wipe">Apagar todos os dados</button>
 <p class="mute">Os dados ficam guardados só neste navegador.</p>
@@ -145,6 +161,7 @@ nav button[aria-current=page]{color:var(--acc)}
 <div><span class="mute" style="font-size:13px">Intensidade</span><div class="ints" id="ints" role="group" aria-label="Intensidade" style="margin-top:4px"></div></div></div>
 <p id="shTip" style="margin:0;padding:10px 12px;border-radius:12px;background:#2B3A12;color:var(--acc2);font-weight:600;display:none"></p>
 <p class="mute" id="shInfo" style="margin:0"></p>
+<details id="shHist"><summary style="cursor:pointer;font-weight:600;min-height:32px">Evolução nesta máquina</summary><div id="shChart" style="margin-top:8px"></div><ul id="shRec" style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px"></ul></details>
 <div class="row"><button id="shClose">Fechar</button><button class="pri" id="addSet" style="flex:1">Registar série</button></div>
 </div></div>
 <div class="dlg" id="pr" role="dialog" aria-modal="true" aria-labelledby="prT"><div class="card" style="display:flex;flex-direction:column;gap:12px;max-width:380px;width:100%">
@@ -183,6 +200,7 @@ try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('gymcria') || '
 S.best = S.best || {}; S.tip = S.tip || {}; S.bestReps = S.bestReps || {}; S.tipReps = S.tipReps || {}; S.names = S.names || {};
 S.owned = S.owned && S.owned.length ? S.owned : [S.kind]; if (S.partner && !S.names[S.kind]) { S.names[S.kind] = S.partner; delete S.partner; }
 S.hist.forEach(h => { if (!h.kind) h.kind = S.owned[0]; });
+S.prCount = S.prCount || 0;
 const kindXp = k => S.hist.filter(h => h.kind === k).reduce((a, h) => a + h.xp, 0);
 const save = () => { try { localStorage.setItem('gymcria', JSON.stringify(S)); } catch (e) {} };
 
@@ -195,6 +213,36 @@ function streakInfo() { const key = d => d.getFullYear()+'-'+String(d.getMonth()
   let k = 0, w = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7); while (cnt(w) >= 3) { k++; w = new Date(w.getFullYear(), w.getMonth(), w.getDate() - 7); }
   const cur = cnt(mon); if (cur >= 3) k++; return {k, cur}; }
 const streakPct = k => Math.min(25, k * 5);
+function statsOf(k) { const by = gs => S.hist.filter(h => h.kind === k).reduce((a, h) => { const ss = (h.sets || []).filter(s => gs.includes(grpOf(s)));
+    return a + (gs.includes('cardio') ? Math.floor(ss.reduce((b, s) => b + (s.min || 0), 0) / 10) : new Set(ss.map(s => s.id || s.ex)).size); }, 0);
+  return {forca: by(['peito','ombros','bracos']), pernas: by(['pernas']), costas: by(['costas']), cardio: by(['cardio'])}; }
+const VAR = {equilibrio: ['Equilíbrio', 'treino variado'], couraca: ['Couraça', 'mais Força e Costas'], tita: ['Titã', 'mais Pernas'], relampago: ['Relâmpago', 'mais Cardio']};
+function variantOf(k) { const s = statsOf(k), g = [['couraca', s.forca + s.costas], ['tita', s.pernas], ['relampago', s.cardio]].sort((a, b) => b[1] - a[1]);
+  return g[0][1] < 3 || g[0][1] < g[1][1] * 1.25 ? 'equilibrio' : g[0][0]; }
+const dayNum = ds => { const [y, m, d] = String(ds).split('-').map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); };
+const daysSince = () => { const hs = S.hist.filter(h => h.kind === S.kind); if (!hs.length) return null; const n = new Date(); return Math.round(new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 864e5) - Math.max(...hs.map(h => dayNum(h.day))); };
+const moodOf = d => d == null ? {k: 'novo', t: 'À espera do primeiro treino', c: '#4FA8FF', sp: 1} : d <= 2 ? {k: 'energia', t: 'Cheio de energia', c: '#C8F04A', sp: 1.35} : d <= 5 ? {k: 'normal', t: 'Tranquilo', c: '#4FA8FF', sp: 1} : d <= 9 ? {k: 'cansado', t: 'Cansado, com saudades de treinar', c: '#FFB347', sp: .6} : {k: 'exausto', t: 'Exausto, precisa de um treino', c: '#FF6B6B', sp: .35};
+function longestStreak() { if (!S.hist.length) return 0; const mon = n => n - ((n + 3) % 7 + 7) % 7; const cnt = {}; S.hist.forEach(h => { const w = mon(dayNum(h.day)); cnt[w] = (cnt[w] || 0) + 1; });
+  const ws = Object.keys(cnt).map(Number), a = Math.min(...ws), b = Math.max(...ws); let best = 0, run = 0; for (let w = a; w <= b; w += 7) { if ((cnt[w] || 0) >= 3) { run++; best = Math.max(best, run); } else run = 0; } return best; }
+function medalList() { const all = S.hist.flatMap(h => h.sets || []), maxKg = Math.max(0, ...all.filter(s => !s.min).map(s => s.kg || 0)), cmin = all.reduce((a, s) => a + (s.min || 0), 0), n = S.hist.length;
+  const ls = longestStreak(), pr = S.prCount || 0, evo = Math.max(0, ...S.owned.map(stageOfKind)); const months = {}; S.hist.forEach(h => { const m = String(h.day).slice(0, 7); months[m] = (months[m] || 0) + 1; });
+  const bestMonth = Math.max(0, ...Object.values(months));
+  return [['t1', 'Primeiro passo', 'Termina o primeiro treino', n, 1], ['t10', 'Habituado', '10 treinos', n, 10], ['t25', 'Dedicado', '25 treinos', n, 25], ['t50', 'Imparável', '50 treinos', n, 50], ['t100', 'Centurião', '100 treinos', n, 100],
+    ['pr1', 'Primeiro recorde', 'Confirma um recorde', pr, 1], ['pr10', 'Caçador de recordes', '10 recordes', pr, 10], ['kg100', 'Clube dos 100 kg', '100 kg numa máquina', maxKg, 100],
+    ['str4', 'Um mês sem falhar', '4 semanas de streak', ls, 4], ['str12', 'Três meses de ferro', '12 semanas de streak', ls, 12], ['meta', 'Meta cumprida', S.goalM + ' treinos num mês', bestMonth, S.goalM],
+    ['c100', 'Pulmões de aço', '100 min de cardio', cmin, 100], ['c1000', 'Maratonista', '1000 min de cardio', cmin, 1000],
+    ['evo1', 'Primeira evolução', 'Evolui o teu monstro', evo, 1], ['lenda', 'Lendário', 'Chega à fase Lenda', evo, 5], ['team', 'Equipa completa', 'Junta os 4 monstros', S.owned.length, 4]]
+    .map(([id, t, d, v, g]) => ({id, t, d, v: Math.min(v, g), g, ok: v >= g})); }
+const MEDAL_SVG = c => `<svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M9 0h6l4 12h-6zM19 0h6l-4 12h-6z" fill="${c === 'on' ? '#4FA8FF' : '#4A5160'}"/><circle cx="17" cy="25" r="12" fill="${c === 'on' ? '#C8F04A' : '#4A5160'}"/><circle cx="17" cy="25" r="8" fill="none" stroke="#0F1115" stroke-width="2"/><path d="m17 20 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#0F1115"/></svg>`;
+function renderMedals() { const L = medalList(), n = L.filter(m => m.ok).length; if (!S.medals) { S.medals = L.filter(m => m.ok).map(m => m.id); save(); }
+  $('medals').innerHTML = `<div class="row"><h2>Conquistas</h2><span class="mute">${n} de ${L.length}</span></div><div class="medals">${L.map(m => `<div class="medal ${m.ok ? 'on' : 'off'}">${MEDAL_SVG(m.ok ? 'on' : 'off')}<b>${m.t}</b><small>${m.ok ? m.d : m.d + ' · ' + m.v.toLocaleString('pt-PT') + '/' + m.g.toLocaleString('pt-PT')}</small></div>`).join('')}</div>`; }
+let toastQ = [], toastBusy = false;
+function toast(msg) { toastQ.push(msg); if (!toastBusy) nextToast(); }
+function nextToast() { const m = toastQ.shift(); if (!m) { toastBusy = false; return; } toastBusy = true; $('toast').textContent = m; $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); setTimeout(nextToast, 400); }, 3200); }
+function confetti(n = 40) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cs = ['#C8F04A', '#4FA8FF', '#FF8A3D', '#B48CFF', '#FFFFFF']; for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'conf';
+  e.style.background = cs[i % cs.length]; e.style.setProperty('--x', (Math.random() * 360 - 180) + 'px'); e.style.setProperty('--y', (Math.random() * 260 - 200) + 'px'); e.style.setProperty('--r', (Math.random() * 720) + 'deg'); e.style.animationDelay = (Math.random() * .2) + 's';
+  $('stage').appendChild(e); setTimeout(() => e.remove(), 1800); } }
+const grpLabel = h => { const L = Object.assign({}, GRP, {cardio: 'Cardio'}), gs = []; (h.sets || []).forEach(s => { const g = grpOf(s); if (!gs.includes(g)) gs.push(g); }); return gs.length ? gs.map(g => L[g] || g).join(' / ') : 'Treino'; };
 const grpOf = s => s.g || LEG[s.ex] || 'core';
 const mqOf = s => MQ.find(x => x.id === s.id) || MQ.find(x => x.nome.toLowerCase() === String(s.ex || '').toLowerCase());
 const imgOf = id => { const m = MQ.find(x => x.id === id); return m ? m.img[0] : ''; };
@@ -217,9 +265,9 @@ function render() {
   $('lvlTag').textContent = 'Nível ' + L.l + ' · ' + STAGES[stageOf()];
   $('xpTot').textContent = t.toLocaleString('pt-PT') + ' XP';
   { const st = STAGE_XP.reduce((a, v, i) => t >= v ? i : a, 0); if (st < 5) { const a = STAGE_XP[st], b = STAGE_XP[st + 1]; $('xpTxt').textContent = 'Próxima fase: ' + STAGES[st + 1] + ' aos ' + b.toLocaleString('pt-PT') + ' XP (faltam ' + (b - t).toLocaleString('pt-PT') + ')'; $('xpBar').style.width = ((t - a) / (b - a) * 100) + '%'; } else { $('xpTxt').textContent = 'Fase final alcançada: Lenda'; $('xpBar').style.width = '100%'; } }
-  const by = k => S.hist.filter(h => h.kind === S.kind).reduce((a, h) => { const ss = (h.sets || []).filter(s => k.includes(grpOf(s)));
-    return a + (k.includes('cardio') ? Math.floor(ss.reduce((b, s) => b + (s.min || 0), 0) / 10) : new Set(ss.map(s => s.id || s.ex)).size); }, 0);
-  const st = [['Força', by(['peito','ombros','bracos'])], ['Pernas', by(['pernas'])], ['Costas', by(['costas'])], ['Cardio', by(['cardio'])]];
+  const so = statsOf(S.kind), st = [['Força', so.forca], ['Pernas', so.pernas], ['Costas', so.costas], ['Cardio', so.cardio]];
+  { const d = daysSince(), m = moodOf(d); $('moodT').textContent = 'Humor: ' + m.t; $('moodDot').style.background = m.c; $('moodS').textContent = d == null ? 'Termina um treino para o acordares.' : d === 0 ? 'Treinaste hoje.' : d === 1 ? 'Último treino: ontem.' : 'Último treino: há ' + d + ' dias.'; }
+  renderMedals();
   const mx = Math.max(5, ...st.map(s => s[1]));
   $('stats').innerHTML = st.map(([n, v]) => `<div class="card" style="padding:12px"><div class="row"><span class="mute">${n}</span><b>${v}</b></div><div class="bar" style="height:6px;margin-top:8px"><i style="width:${v / mx * 100}%"></i></div></div>`).join('');
   const sx = S.sets.reduce((a, s) => a + setXp(s), 0);
@@ -235,7 +283,7 @@ function render() {
   const days = LAB.map((lab, i) => { const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i); const k = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); return {k, lab, hoje: k === today(), xp: S.hist.filter(h => h.day === k).reduce((a, h) => a + h.xp, 0)}; });
   const dm = Math.max(1, ...days.map(d => d.xp));
   $('chart').innerHTML = days.map(d => `<div${d.hoje ? ' style="color:var(--acc);font-weight:700"' : ''}><span>${d.xp || ''}</span><b style="height:${d.xp / dm * 80}%"></b>${d.lab}</div>`).join('');
-  $('hist').innerHTML = S.hist.length ? S.hist.slice().reverse().slice(0, 20).map(h => `<li class="row"><span>${esc(h.day)} · ${(h.sets || []).length} séries${h.min ? ' · ' + h.min + ' min' : ''}${h.kcal ? ' · ' + h.kcal + ' kcal' : ''}</span><b>+${h.xp} XP</b></li>`).join('') : '<li class="mute">Termina um treino para o veres aqui.</li>';
+  $('hist').innerHTML = S.hist.length ? S.hist.slice().reverse().slice(0, 20).map(h => `<li class="row"><span>${esc(h.day)} · ${grpLabel(h)}${h.min ? ' · ' + h.min + ' min' : ''}${h.kcal ? ' · ' + h.kcal + ' kcal' : ''}</span><b>+${h.xp} XP</b></li>`).join('') : '<li class="mute">Termina um treino para o veres aqui.</li>';
   const mo = today().slice(0, 7), n = S.hist.filter(h => String(h.day).slice(0, 7) === mo).length;
   $('weekTxt').textContent = n + ' de ' + S.goalM;
   $('weekBar').style.width = Math.min(100, n / S.goalM * 100) + '%';
@@ -254,7 +302,24 @@ document.querySelector('.seg').onclick = e => { const b = e.target.closest('butt
 $('grp').onclick = e => { const b = e.target.closest('button'); if (!b) return; grpSel = b.dataset.g; renderMQ(); };
 $('mq').onclick = e => { const b = e.target.closest('button'); if (b) openSheet(MQ.find(m => m.id === b.dataset.id)); };
 function sheetInfo() { const n = S.sets.filter(s => s.id === cur.id), b = S.best[cur.id]; $('shInfo').textContent = (b != null && cur.grupo !== 'cardio' ? 'Guardado: ' + b + ' kg' + (S.bestReps[cur.id] != null ? ' × ' + S.bestReps[cur.id] + ' reps' : '') + ' · ' : '') + (n.length ? n.length + (n.length > 1 ? ' séries' : ' série') + ' registada' + (n.length > 1 ? 's' : '') + ' hoje nesta máquina' : 'Ainda sem séries hoje nesta máquina'); }
-function openSheet(m) { cur = m; const car = m.grupo === 'cardio'; $('shT').textContent = m.nome; $('shM').textContent = m.musc; $('shStr').style.display = car ? 'none' : ''; $('shCar').style.display = car ? 'flex' : 'none'; $('addSet').textContent = car ? 'Registar cardio' : 'Registar série'; $('kms').value = '';
+function renderMachineHist(m) { const car = m.grupo === 'cardio', pts = [];
+  S.hist.forEach(h => { const ss = (h.sets || []).filter(s => s.id === m.id); if (!ss.length) return; const v = car ? ss.reduce((a, s) => a + (s.min || 0), 0) : Math.max(...ss.map(s => s.kg || 0)); pts.push({d: h.day, v}); });
+  pts.sort((a, b) => a.d < b.d ? -1 : 1); const un = car ? ' min' : ' kg', fd = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+  $('shHist').style.display = pts.length ? '' : 'none'; if (!pts.length) return;
+  if (pts.length < 2) { $('shChart').innerHTML = '<p class="mute" style="margin:0">Faz mais um treino nesta máquina para veres o gráfico.</p>'; }
+  else { const W = Math.max(240, $('shChart').clientWidth || 340), H = 150, p = {l: 34, r: 10, t: 12, b: 22}, vs = pts.map(x => x.v), lo = Math.min(...vs), hi = Math.max(...vs), rg = hi - lo || 1;
+    const X = i => p.l + i * (W - p.l - p.r) / (pts.length - 1), Y = v => p.t + (1 - (v - lo) / rg) * (H - p.t - p.b);
+    const line = pts.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join(' ');
+    $('shChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Evolução de ${esc(m.nome)}: de ${vs[0]}${un} a ${vs[vs.length - 1]}${un}">
+      <line x1="${p.l}" y1="${Y(hi)}" x2="${W - p.r}" y2="${Y(hi)}" stroke="#2A2F3A"/><line x1="${p.l}" y1="${Y(lo)}" x2="${W - p.r}" y2="${Y(lo)}" stroke="#2A2F3A"/>
+      <text x="${p.l - 6}" y="${Y(hi) + 4}" text-anchor="end" font-size="11" fill="#9AA3B2">${hi}</text><text x="${p.l - 6}" y="${Y(lo) + 4}" text-anchor="end" font-size="11" fill="#9AA3B2">${lo}</text>
+      <path d="${line}" fill="none" stroke="#C8F04A" stroke-width="2.5" stroke-linejoin="round"/>
+      ${pts.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3.5" fill="#C8F04A"/>`).join('')}
+      <text x="${p.l}" y="${H - 5}" font-size="11" fill="#9AA3B2">${fd(pts[0].d)}</text><text x="${W - p.r}" y="${H - 5}" text-anchor="end" font-size="11" fill="#9AA3B2">${fd(pts[pts.length - 1].d)}</text></svg>`; }
+  const rec = []; let mx = -1; pts.forEach(x => { if (x.v > mx) { rec.push({d: x.d, v: x.v, up: mx < 0 ? null : x.v - mx}); mx = x.v; } });
+  $('shRec').innerHTML = '<li class="mute" style="font-size:13px">' + (car ? 'Mais minutos num treino' : 'Recordes de peso') + '</li>' + rec.slice(-5).reverse().map(r => `<li class="row" style="flex-wrap:nowrap"><span>${fd(r.d)}</span><b>${r.v}${un}${r.up ? ' <span style="color:var(--acc)">+' + r.up + '</span>' : ''}</b></li>`).join(''); }
+$('shHist').addEventListener('toggle', () => { if ($('shHist').open && cur) renderMachineHist(cur); });
+function openSheet(m) { cur = m; renderMachineHist(m); const car = m.grupo === 'cardio'; $('shT').textContent = m.nome; $('shM').textContent = m.musc; $('shStr').style.display = car ? 'none' : ''; $('shCar').style.display = car ? 'flex' : 'none'; $('addSet').textContent = car ? 'Registar cardio' : 'Registar série'; $('kms').value = '';
   const lc = [...S.sets, ...S.hist.flatMap(h => h.sets || [])].reverse().find(s => s.id === m.id && s.min); intSel = lc && lc.int ? lc.int : 'moderada'; renderInts(); if (lc) $('mins').value = lc.min;
   const last = [...S.sets, ...S.hist.flatMap(h => h.sets || [])].reverse().find(s => s.id === m.id); $('reps').value = 3; if (last && !car) $('kg').value = last.kg; const tp = S.tip[m.id], done = S.sets.some(s => s.id === m.id);
   if (!car && S.best[m.id] != null) $('kg').value = tp && !done ? tp.start : (done ? S.sets.filter(s => s.id === m.id).slice(-1)[0].kg : S.best[m.id]);
@@ -296,14 +361,19 @@ $('finish').onclick = () => { if (!S.sets.length) return; prDec = {}; tipDec = {
     const ob = S.bestReps[id]; if (ob == null) return; const atW = ss.filter(s => s.kg >= old); if (!atW.length) return; const mr = Math.max(...atW.map(s => s.reps));
     if (mr > ob) prQ.push({t: 'reps', id, kg: old, reps: mr, old: ob, nome}); });
   nextPR(); };
-function finishWorkout(withData) { const min = withData ? Math.max(0, Math.round(+$('finMin').value || 0)) : 0, kcal = withData ? Math.max(0, Math.round(+$('finKcal').value || 0)) : 0, bonus = effBonus(min, kcal);
+function finishWorkout(withData) { const stBefore = stageOf(), dBefore = daysSince();
+  const prN = Object.entries(prDec).filter(([id, v]) => S.best[id] != null && v > S.best[id]).length + Object.entries(repDec).filter(([id, v]) => S.bestReps[id] != null && v > S.bestReps[id]).length; S.prCount = (S.prCount || 0) + prN; const min = withData ? Math.max(0, Math.round(+$('finMin').value || 0)) : 0, kcal = withData ? Math.max(0, Math.round(+$('finKcal').value || 0)) : 0, bonus = effBonus(min, kcal);
   const used = [...new Set(S.sets.filter(s => !s.min).map(s => s.id))];
   used.forEach(id => { const ss = setsOf(id); if (S.best[id] == null) S.best[id] = Math.max(...ss.map(s => s.kg)); delete S.tip[id]; delete S.tipReps[id]; });
   Object.assign(S.best, prDec); Object.assign(S.tip, tipDec); Object.assign(S.bestReps, repDec); Object.assign(S.tipReps, repTipDec);
   used.forEach(id => { if (id in prDec || id in repDec) { if (id in prDec && !(id in repDec)) { const atW = setsOf(id).filter(s => s.kg >= S.best[id]); S.bestReps[id] = atW.length ? Math.max(...atW.map(s => s.reps)) : S.bestReps[id]; } return; }
     if (S.bestReps[id] == null) { const atW = setsOf(id).filter(s => s.kg >= S.best[id]); if (atW.length) S.bestReps[id] = Math.max(...atW.map(s => s.reps)); } });
   const base0 = S.sets.reduce((a, s) => a + setXp(s), 0) + bonus, sp = streakPct(streakInfo().k), sb = Math.round(base0 * sp / 100);
-  S.hist.push({day: today(), kind: S.kind, sets: S.sets, min, kcal, bonus, streakB: sb, xp: base0 + sb}); S.sets = []; save(); $('fin').classList.remove('on'); viewStage = null; render(); show('criatura'); setDefault(); }
+  S.hist.push({day: today(), kind: S.kind, sets: S.sets, min, kcal, bonus, streakB: sb, xp: base0 + sb}); S.sets = []; save(); $('fin').classList.remove('on'); const stAfter = stageOf(), gained = S.hist[S.hist.length - 1].xp, nome = S.names[S.kind] || NAMES[S.kind];
+  const had = new Set(S.medals || []), now = medalList().filter(m => m.ok).map(m => m.id); S.medals = now; save();
+  viewStage = null; render(); show('criatura');
+  if (stAfter > stBefore) playEvolution(stBefore, stAfter); else { setDefault(); jump(); confetti(); toast(dBefore != null && dBefore >= 6 ? nome + ' está muito contente por voltares! +' + gained + ' XP' : 'Treino concluído! +' + gained + ' XP'); }
+  const nm = medalList().filter(m => m.ok && !had.has(m.id)); setTimeout(() => nm.forEach(m => toast('Nova conquista: ' + m.t)), stAfter > stBefore ? 1700 : 0); }
 $('finOk').onclick = () => finishWorkout(true); $('finSkip').onclick = () => finishWorkout(false);
 $('uName').value = S.user; $('goal').value = S.goalM;
 $('uName').oninput = e => { S.user = e.target.value.trim(); save(); render(); };
@@ -317,7 +387,8 @@ const show = v => { document.querySelectorAll('.view').forEach(s => s.classList.
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
 
 /* ---------- 3D ---------- */
-let renderer, scene, camera, controls, holder, hemi, rim;
+let renderer, scene, camera, controls, holder, hemi, rim, clock = null, jumpT = null, evoT = null;
+const jump = () => { if (clock && !matchMedia('(prefers-reduced-motion: reduce)').matches) jumpT = clock.getElapsedTime(); };
 const status = t => { $('status').textContent = t; };
 function resize() { if (!renderer) return; const el = $('stage'), w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
@@ -735,7 +806,7 @@ function brumaRay() {
 }
 const SPECIAL = {menta: {4: mentaTitan, 5: mentaSerpent}, calhau: {3: calhauBall, 4: calhauVolcano, 5: calhauMountain}, faisca: {4: faiscaWyvern, 5: faiscaDragon}, bruma: {3: () => bruma(4), 4: brumaRing, 5: brumaRay}};
 
-function build(kind, st) {
+function build(kind, st, variant = 'equilibrio') {
   if (st === 0) return seed(kind);
   const sp = SPECIAL[kind] && SPECIAL[kind][st]; const c = sp ? sp() : KINDS[kind][1](st), extra = [];
   if (st >= 2) { const dark = MAT(0x120C18); c.eyes.forEach(e => { const s = Math.sign(e.position.x), z = e.userData.s; const br = ell(c.head, [z * 1.15, z * .28, z * .35], [e.position.x - s * z * .1, e.position.y + z * 1.15, e.position.z + z * .2], dark, 12); br.rotation.set(e.rotation.x, e.rotation.y, s * (st >= 3 ? .55 : .4)); }); }
@@ -760,8 +831,38 @@ function build(kind, st) {
       p.m.position.set(ctr.x + Math.cos(a) * p.r, box.min.y + q * sz.y * 1.4, ctr.z + Math.sin(a) * p.r); p.m.scale.setScalar(isE ? .03 : .08 + q * .22);
       if (!isE) p.m.material.opacity = .55 * Math.sin(q * Math.PI); }));
   }
+  if (st >= 4 && variant !== 'equilibrio') applyVariant(c, variant, st, extra);
   const base = c.tick; c.tick = t => { base(t); extra.forEach(f => f(t)); };
   return c;
+}
+function applyVariant(c, v, st, extra) {
+  const box = new THREE.Box3().setFromObject(c.g), sz = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()), big = st >= 5;
+  if (v === 'couraca') {
+    c.g.scale.set(1.12, 1, 1.12);
+    const steel = MAT(0x3A3F4F, {metalness: .85, roughness: .28}), gold = MAT(0xD9A441, {metalness: .9, roughness: .25});
+    c.eyes.forEach(e => { if (e.position.x > 0) return; const z = e.userData.s; const hm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), steel); hm.scale.set(z * 4, z * 1.6, z * 3.4); hm.position.set(0, e.position.y + z * 2.1, e.position.z - z * 2.6); hm.rotation.x = .15; c.head.add(hm);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(z * .5, z * 3.2, 4), gold); fin.scale.z = .3; fin.position.set(0, e.position.y + z * 3.9, e.position.z - z * 2.8); fin.rotation.x = -.5; c.head.add(fin); });
+    const e0 = c.eyes[0], z = e0.userData.s, ey = e0.position.y, ez = e0.position.z;
+    const col = new THREE.Mesh(new THREE.TorusGeometry(z * 4.2, z * .9, 10, 40), steel); col.position.set(0, ey - z * 2.2, ez - z * 4); col.scale.y = .75; c.head.add(col);
+    const colG = new THREE.Mesh(new THREE.TorusGeometry(z * 4.2, z * .25, 6, 40), gold); colG.position.set(0, ey - z * 2.2, ez - z * 3.2); colG.scale.y = .75; c.head.add(colG);
+    for (const sd of [-1, 1]) { const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), steel); pad.scale.set(z * 2.6, z * 1.8, z * 2.8); pad.position.set(sd * z * 4.6, ey - z * 2.4, ez - z * 4.6); pad.rotation.z = sd * -1.1; c.head.add(pad);
+      for (let k = 0; k < (big ? 3 : 2); k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(z * .45, z * 2.4, 8), gold); sp.position.set(sd * z * 5.6, ey - z * 1.2, ez - z * (3.6 + k * 1.3)); sp.rotation.z = sd * -.7; c.head.add(sp); } }
+  } else if (v === 'tita') {
+    c.g.scale.set(1.15, 1.05, 1.15);
+    const bone = MAT(0xE8DCC4, {roughness: .45}), crack = MAT(0xFF7A1A, {emissive: 0xFF5A00, emissiveIntensity: 1.2});
+    const n = big ? 7 : 5; for (let k = 0; k < n; k++) { const z = ctr.z + sz.z * (.3 - k * .6 / (n - 1)), h = sz.y * (big ? .32 : .24) * (1 - Math.abs(k - (n - 1) / 2) / n);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(sz.x * .06, h, 7), bone); sp.position.set(ctr.x, box.max.y - sz.y * .08 + h * .35, z); sp.rotation.x = -.35; c.g.add(sp); }
+    const ring = new THREE.Group(); c.g.add(ring); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, l = new THREE.Mesh(new THREE.BoxGeometry(.04, .012, .35 + (k % 3) * .12), crack); l.position.set(ctr.x + Math.cos(a) * sz.x * .55, box.min.y + .01, ctr.z + Math.sin(a) * sz.z * .5); l.rotation.y = -a; ring.add(l); }
+    extra.push(t => { crack.emissiveIntensity = .9 + Math.sin(t * 2.2) * .5; });
+  } else if (v === 'relampago') {
+    c.g.scale.set(.88, 1.06, .88);
+    const volt = 0x5CE1FF; c.g.traverse(m => { if (m.isMesh && m.material && m.material.emissive && m.material.emissive.getHex() === 0) { m.material = m.material.clone(); m.material.emissive.setHex(volt); m.material.emissiveIntensity = .18; } });
+    const rm = MAT(volt, {emissive: volt, emissiveIntensity: 1.4, transparent: true, opacity: .85}), rings = [];
+    for (let k = 0; k < (big ? 3 : 2); k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(Math.max(sz.x, sz.z) * (.45 + k * .08), .012, 6, 80), rm); r.position.copy(ctr); r.rotation.set(Math.PI / 2 + (k - 1) * .5, 0, 0); c.g.add(r); rings.push(r); }
+    const sparks = [...Array(big ? 14 : 8)].map((_, i) => ({m: ell(c.g, [.025, .025, .025], [0, 0, 0], rm, 6), i}));
+    extra.push(t => { rings.forEach((r, k) => r.rotation.z = t * (1.5 + k * .7) * (k % 2 ? -1 : 1)); rm.emissiveIntensity = 1.2 + Math.sin(t * 9) * .4;
+      sparks.forEach(p => { const a = t * 2.5 + p.i * .9, q = (t * .8 + p.i / sparks.length) % 1; p.m.position.set(ctr.x + Math.cos(a) * sz.x * .5, box.min.y + q * sz.y, ctr.z + Math.sin(a) * sz.z * .5); }); });
+  }
 }
 function menace(c, st, kind) {
   const glowC = {menta: 0xFF2E8A, calhau: 0xFF3B00, faisca: 0xFF1A1A, bruma: 0xB04BFF}[kind];
@@ -795,13 +896,33 @@ function place(obj, abs) {
   controls.update();
 }
 let viewStage = null;
+function applyMood(c, m) {
+  const base = c.tick, tired = m.k === 'cansado' || m.k === 'exausto';
+  let zs = [];
+  if (m.k === 'exausto' || m.k === 'energia') { const hp = new THREE.Vector3(); c.head.updateWorldMatrix(true, true); c.head.getWorldPosition(hp); const box = new THREE.Box3().setFromObject(c.g);
+    if (m.k === 'exausto') { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#C9D0DB'; x.font = 'bold 48px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Z', 32, 34);
+      const tex = new THREE.CanvasTexture(cv); zs = [0, 1, 2].map(i => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true})); sp.userData = {i, hp: hp.clone(), top: box.max.y}; c.g.add(sp); return sp; }); }
+    else { const gm = MAT(0xC8F04A, {emissive: 0xC8F04A, emissiveIntensity: 1.3}); zs = [0, 1, 2, 3].map(i => { const o = new THREE.Mesh(new THREE.OctahedronGeometry(.045), gm); o.userData = {i, ctr: box.getCenter(new THREE.Vector3()), r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * .55, top: box.max.y}; c.g.add(o); return o; }); } }
+  c.tick = t => { base(t * m.sp);
+    if (tired) { c.eyes.forEach(e => e.scale.y = Math.min(e.scale.y, m.k === 'exausto' ? .25 : .5)); c.head.rotation.x += m.k === 'exausto' ? .3 : .15; }
+    zs.forEach(z => { const u = z.userData; if (m.k === 'exausto') { const q = (t * .35 + u.i / 3) % 1; z.position.set(u.hp.x + .15 + q * .3, u.top + .05 + q * .5, u.hp.z); z.scale.setScalar(.12 + q * .18); z.material.opacity = Math.sin(q * Math.PI); }
+      else { const a = t * 1.6 + u.i * 1.57; z.position.set(u.ctr.x + Math.cos(a) * u.r, u.top * .75 + Math.sin(t * 3 + u.i) * .1, u.ctr.z + Math.sin(a) * u.r); z.rotation.y = t * 3; } }); };
+}
 const stageOfKind = k => { const t = kindXp(k); let st = 0; STAGE_XP.forEach((v, i) => { if (t >= v) st = i; }); return st; };
 const stageOf = () => stageOfKind(S.kind);
-const setDefault = () => { if (!holder) return; const k = KINDS[S.kind] ? S.kind : 'menta'; const cur = stageOf(), vs = viewStage ?? cur; const c = build(k, vs); if (vs > cur) silhouette(c); const dk = vs >= 3; hemi.intensity = dk ? .42 : .9; rim.intensity = dk ? 2.2 : 0; $('stage').classList.toggle('dark', dk); c.tick(0); place(c.g, SIZE[vs]); current = c; status(vs > cur ? 'Bloqueado' : KINDS[k][0] + ' · ' + STAGES[vs]); renderStage(); };
-function renderStage() { const cur = stageOf(), vs = viewStage ?? cur; $('stName').textContent = STAGES[vs] + ' (' + (vs + 1) + '/6)'; $('stInfo').textContent = vs > cur ? 'Desbloqueia aos ' + STAGE_XP[vs].toLocaleString('pt-PT') + ' XP (~' + STAGE_TR[vs] + ' treinos)' : vs === cur ? 'Fase atual' : 'Fase já alcançada'; $('stPrev').disabled = vs === 0; $('stNext').disabled = vs === 5; }
+const setDefault = () => { if (!holder) return; const k = KINDS[S.kind] ? S.kind : 'menta'; const cur = stageOf(), vs = viewStage ?? cur; const vr = vs >= 4 && vs <= cur ? variantOf(k) : 'equilibrio'; const c = build(k, vs, vr); if (vs > cur) silhouette(c);
+  if (vs === cur && vs > 0) applyMood(c, moodOf(daysSince())); const dk = vs >= 3; hemi.intensity = dk ? .42 : .9; rim.intensity = dk ? 2.2 : 0; $('stage').classList.toggle('dark', dk); c.tick(0); place(c.g, SIZE[vs]); current = c; status(vs > cur ? 'Bloqueado' : KINDS[k][0] + ' · ' + STAGES[vs]); renderStage(); };
+function renderStage() { const cur = stageOf(), vs = viewStage ?? cur, vr = vs >= 4 && vs <= cur ? variantOf(S.kind) : null; $('stName').textContent = STAGES[vs] + (vr ? ' · ' + VAR[vr][0] : '') + ' (' + (vs + 1) + '/6)'; $('stInfo').textContent = vs > cur ? 'Desbloqueia aos ' + STAGE_XP[vs].toLocaleString('pt-PT') + ' XP (~' + STAGE_TR[vs] + ' treinos)' : (vs === cur ? 'Fase atual' : 'Fase já alcançada') + (vr ? ' · forma ' + VAR[vr][0] + ' (' + VAR[vr][1] + ')' : vs >= 4 ? ' · a forma muda com o teu treino' : ''); $('stPrev').disabled = vs === 0; $('stNext').disabled = vs === 5; }
 $('stPrev').onclick = () => { viewStage = Math.max(0, (viewStage ?? stageOf()) - 1); setDefault(); };
 $('stNext').onclick = () => { viewStage = Math.min(5, (viewStage ?? stageOf()) + 1); setDefault(); };
 const DESC = {menta: 'Menta · jade e cristal. Um bebé fofo que se torna um titã de cristal e, por fim, uma serpente que flutua.', calhau: 'Calhau · pedra e vulcão. Um tatu de seixo que acaba como uma montanha viva, com lava e cristais.', faisca: 'Faísca · fogo. Um girino elétrico que se torna um dragão-serpente de chamas.', bruma: 'Bruma · céu. Uma nuvenzinha que vira tempestade e, por fim, uma raia celeste de aurora.'};
+function playEvolution(from, to) {
+  const nome = S.names[S.kind] || NAMES[S.kind], reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; show('criatura');
+  if (reduce || !holder) { viewStage = null; setDefault(); toast(nome + ' evoluiu para ' + STAGES[to] + '!'); confetti(); return; }
+  viewStage = from; setDefault(); status(nome + ' está a evoluir…'); controls.autoRotateSpeed = 9; evoT = clock.getElapsedTime(); const fx = $('fx'); fx.className = 'charge';
+  setTimeout(() => { fx.className = ''; void fx.offsetWidth; fx.className = 'flash'; evoT = null; holder.scale.setScalar(1); viewStage = null; setDefault(); controls.autoRotateSpeed = 1.2; jump(); confetti(60);
+    toast(nome + ' evoluiu para ' + STAGES[to] + '!'); setTimeout(() => { fx.className = ''; }, 900); }, 1600);
+}
 const pick = k => { S.kind = k; viewStage = $('choose').classList.contains('on') ? 0 : null; save(); dbDel(); setDefault(); render(); $('chDesc').textContent = DESC[k]; };
 let chMode = 'first', prevKind = null;
 function openChoose(mode = 'first') { chMode = mode; prevKind = S.kind; const list = Object.keys(KINDS).filter(k => mode === 'first' || !S.owned.includes(k));
@@ -860,8 +981,11 @@ function init3d() {
   new ResizeObserver(resize).observe(el); resize();
   setDefault();
   dbDel();
-  const clock = new THREE.Clock();
-  const loop = () => { requestAnimationFrame(loop); const t = clock.getElapsedTime(); if (current) current.tick(t); controls.update(); renderer.render(scene, camera); }; loop();
+  clock = new THREE.Clock();
+  const loop = () => { requestAnimationFrame(loop); const t = clock.getElapsedTime(); if (current) current.tick(t);
+    if (jumpT != null) { const u = t - jumpT; if (u > 1.2) { jumpT = null; holder.position.y = 0; holder.scale.setScalar(1); } else { holder.position.y = Math.abs(Math.sin(u * Math.PI * 2.5)) * .35 * (1 - u / 1.2); holder.scale.set(1, 1 + Math.sin(u * Math.PI * 5) * .04 * (1 - u / 1.2), 1); } }
+    if (evoT != null) { const u = Math.min(1, (t - evoT) / 1.6); holder.scale.setScalar(1 + Math.sin(t * 22) * .05 * u); }
+    controls.update(); renderer.render(scene, camera); }; loop();
 }
 
 const AUTH = 'eb367cb9dd1b22ecc2ae8d5cfc8ba9164f4db0cea1d2d4988466aeee2595e47a';
