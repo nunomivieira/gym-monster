@@ -138,6 +138,9 @@ nav button[aria-current=page]{color:var(--acc)}
 <label class="f">Meta mensal de treinos<input id="goal" type="number" min="1" max="31"></label>
 </div>
 <div class="card"><div class="row"><span class="mute">Este mês</span><span id="weekTxt">0 de 15</span></div><div class="bar" style="margin-top:8px"><i id="weekBar" style="width:0"></i></div></div>
+<div class="card" id="mdl"><h2>Modelo 3D do monstro</h2><p class="mute" style="margin:6px 0 10px;font-size:14px">Podes usar um modelo 3D teu para o monstro ativo. Fica guardado só neste aparelho. Funciona melhor em GLB; também aceita FBX, OBJ, STL e 3MF.</p>
+<p id="mdlName" style="margin:0 0 10px;font-weight:600"></p>
+<div class="row" style="justify-content:flex-start"><label class="btn pri" style="flex:1">Carregar modelo<input id="mdlFile" type="file" accept=".glb,.gltf,.fbx,.obj,.stl,.3mf" hidden></label><button id="mdlReset">Usar o original</button></div></div>
 <div class="card" id="team"></div>
 <div class="card" id="medals"></div>
 <button id="logout">Terminar sessão</button>
@@ -183,6 +186,9 @@ nav button[aria-current=page]{color:var(--acc)}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/3MFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -268,6 +274,7 @@ function render() {
   const so = statsOf(S.kind), st = [['Força', so.forca], ['Pernas', so.pernas], ['Costas', so.costas], ['Cardio', so.cardio]];
   { const d = daysSince(), m = moodOf(d); $('moodT').textContent = 'Humor: ' + m.t; $('moodDot').style.background = m.c; $('moodS').textContent = d == null ? 'Termina um treino para o acordares.' : d === 0 ? 'Treinaste hoje.' : d === 1 ? 'Último treino: ontem.' : 'Último treino: há ' + d + ' dias.'; }
   renderMedals();
+  { const c = custom[S.kind]; $('mdlName').textContent = c ? 'A usar: ' + c.name : 'A usar o modelo original de ' + (S.names[S.kind] || NAMES[S.kind]) + '.'; $('mdlReset').hidden = !c; }
   const mx = Math.max(5, ...st.map(s => s[1]));
   $('stats').innerHTML = st.map(([n, v]) => `<div class="card" style="padding:12px"><div class="row"><span class="mute">${n}</span><b>${v}</b></div><div class="bar" style="height:6px;margin-top:8px"><i style="width:${v / mx * 100}%"></i></div></div>`).join('');
   const sx = S.sets.reduce((a, s) => a + setXp(s), 0);
@@ -381,7 +388,7 @@ $('cName').oninput = e => { S.names[S.kind] = e.target.value.trim(); save(); ren
 $('goal').oninput = e => { S.goalM = Math.min(31, Math.max(1, +e.target.value || 15)); save(); render(); };
 $('wipe').onclick = () => $('dlg').classList.add('on');
 $('dlgNo').onclick = () => $('dlg').classList.remove('on');
-$('dlgYes').onclick = () => { S = Object.assign({}, DEF, {sets: [], hist: [], best: {}, tip: {}, bestReps: {}, tipReps: {}, names: {}, owned: ['menta']}); save(); dbDel(); $('uName').value = ''; $('goal').value = S.goalM; $('dlg').classList.remove('on'); setDefault(); render(); openChoose(); };
+$('dlgYes').onclick = () => { dbDel(); Object.keys(custom).forEach(k => delete custom[k]); S = Object.assign({}, DEF, {sets: [], hist: [], best: {}, tip: {}, bestReps: {}, tipReps: {}, names: {}, owned: ['menta']}); save(); dbDel(); $('uName').value = ''; $('goal').value = S.goalM; $('dlg').classList.remove('on'); setDefault(); render(); openChoose(); };
 
 const show = v => { document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); try { history.replaceState(null, '', '#' + v); } catch (e) {} if (v === 'criatura') resize(); };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
@@ -806,7 +813,26 @@ function brumaRay() {
 }
 const SPECIAL = {menta: {4: mentaTitan, 5: mentaSerpent}, calhau: {3: calhauBall, 4: calhauVolcano, 5: calhauMountain}, faisca: {4: faiscaWyvern, 5: faiscaDragon}, bruma: {3: () => bruma(4), 4: brumaRing, 5: brumaRay}};
 
+/* ---------- monstros da pasta modules/ ---------- */
+const EXTRA = {}, MCACHE = {}, FASE_FILE = ['0-semente', '1-cria', '2-juvenil', '3-adulto', '4-veterano', '5-lenda'];
+function modLoad(id, st) { const key = id + '/' + st;
+  const fases = EXTRA[id].fases, use = fases.filter(f => f <= st).pop() ?? fases[0];
+  if (use !== st) return modLoad(id, use);
+  if (MCACHE[key]) return MCACHE[key]; MCACHE[key] = {state: 'loading'}; new THREE.GLTFLoader().load('modules/' + id + '/' + FASE_FILE[use] + '.glb', g => { MCACHE[key] = {state: 'ok', gltf: g}; if (S.kind === id && holder) setDefault(); }, undefined, () => { MCACHE[key] = {state: 'erro'}; if (S.kind === id) status('Falta o modelo modules/' + id + '/' + FASE_FILE[use] + '.glb'); });
+  return MCACHE[key]; }
+function fromModules(id) { return st => { const g = new THREE.Group(), head = new THREE.Group(); g.add(head); let mix = null, last = 0; const c = modLoad(id, st);
+  if (c.state === 'ok') { const o = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(c.gltf.scene) : c.gltf.scene.clone(true); const bx = new THREE.Box3().setFromObject(o), sz = bx.getSize(new THREE.Vector3());
+    o.scale.setScalar((1.1 + st * .18) / Math.max(sz.x, sz.y, sz.z, .001)); g.add(o); if (c.gltf.animations.length) { mix = new THREE.AnimationMixer(o); mix.clipAction(c.gltf.animations[0]).play(); } }
+  else { const ph = new THREE.Mesh(new THREE.IcosahedronGeometry(.4, 1), new THREE.MeshStandardMaterial({color: 0x4A5160, wireframe: true})); ph.position.y = .4; g.add(ph); }
+  return {g, head, eyes: [], tick: t => { if (mix) { mix.update(Math.max(0, Math.min(.1, t - last))); } last = t; }}; }; }
+function registerModules(list) { (Array.isArray(list) ? list : []).forEach(m => { const id = String(m.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, ''); if (!id || KINDS[id]) return;
+  const fases = (Array.isArray(m.fases) ? m.fases : [0, 1, 2, 3, 4, 5]).map(Number).filter(n => n >= 0 && n <= 5).sort((a, b) => a - b); if (!fases.length) return;
+  EXTRA[id] = {fases}; KINDS[id] = [String(m.nome || id), fromModules(id)]; NAMES[id] = String(m.nome || id); DESC[id] = String(m.desc || m.nome || id); });
+  render(); if ($('choose').classList.contains('on')) openChoose(chMode); if (EXTRA[S.kind]) setDefault(); }
+fetch('modules/monstros.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).then(registerModules).catch(() => {});
+
 function build(kind, st, variant = 'equilibrio') {
+  if (EXTRA[kind]) return KINDS[kind][1](st);
   if (st === 0) return seed(kind);
   const sp = SPECIAL[kind] && SPECIAL[kind][st]; const c = sp ? sp() : KINDS[kind][1](st), extra = [];
   if (st >= 2) { const dark = MAT(0x120C18); c.eyes.forEach(e => { const s = Math.sign(e.position.x), z = e.userData.s; const br = ell(c.head, [z * 1.15, z * .28, z * .35], [e.position.x - s * z * .1, e.position.y + z * 1.15, e.position.z + z * .2], dark, 12); br.rotation.set(e.rotation.x, e.rotation.y, s * (st >= 3 ? .55 : .4)); }); }
@@ -910,7 +936,10 @@ function applyMood(c, m) {
 }
 const stageOfKind = k => { const t = kindXp(k); let st = 0; STAGE_XP.forEach((v, i) => { if (t >= v) st = i; }); return st; };
 const stageOf = () => stageOfKind(S.kind);
-const setDefault = () => { if (!holder) return; const k = KINDS[S.kind] ? S.kind : 'menta'; const cur = stageOf(), vs = viewStage ?? cur; const vr = vs >= 4 && vs <= cur ? variantOf(k) : 'equilibrio'; const c = build(k, vs, vr); if (vs > cur) silhouette(c);
+const setDefault = () => { if (!holder) return; const k = KINDS[S.kind] ? S.kind : 'menta'; const cur = stageOf(), vs = viewStage ?? cur;
+  if (custom[k]) { const o = customFor(k); place(o); mixer = null; const an = custom[k].obj.userData.anims || []; if (an.length) { mixer = new THREE.AnimationMixer(o); mixer.clipAction(an[0]).play(); }
+    current = null; status((S.names[k] || NAMES[k]) + ' · ' + STAGES[vs] + (vs > cur ? ' (bloqueada)' : '')); renderStage(); $('stage').classList.toggle('dark', vs >= 3); hemi.intensity = .9; rim.intensity = vs >= 3 ? 1.2 : 0; return; }
+  mixer = null; const vr = vs >= 4 && vs <= cur ? variantOf(k) : 'equilibrio'; const c = build(k, vs, vr); if (vs > cur) silhouette(c);
   if (vs === cur && vs > 0) applyMood(c, moodOf(daysSince())); const dk = vs >= 3; hemi.intensity = dk ? .42 : .9; rim.intensity = dk ? 2.2 : 0; $('stage').classList.toggle('dark', dk); c.tick(0); place(c.g, SIZE[vs]); current = c; status(vs > cur ? 'Bloqueado' : KINDS[k][0] + ' · ' + STAGES[vs]); renderStage(); };
 function renderStage() { const cur = stageOf(), vs = viewStage ?? cur, vr = vs >= 4 && vs <= cur ? variantOf(S.kind) : null; $('stName').textContent = STAGES[vs] + (vr ? ' · ' + VAR[vr][0] : '') + ' (' + (vs + 1) + '/6)'; $('stInfo').textContent = vs > cur ? 'Desbloqueia aos ' + STAGE_XP[vs].toLocaleString('pt-PT') + ' XP (~' + STAGE_TR[vs] + ' treinos)' : (vs === cur ? 'Fase atual' : 'Fase já alcançada') + (vr ? ' · forma ' + VAR[vr][0] + ' (' + VAR[vr][1] + ')' : vs >= 4 ? ' · a forma muda com o teu treino' : ''); $('stPrev').disabled = vs === 0; $('stNext').disabled = vs === 5; }
 $('stPrev').onclick = () => { viewStage = Math.max(0, (viewStage ?? stageOf()) - 1); setDefault(); };
@@ -923,7 +952,9 @@ function playEvolution(from, to) {
   setTimeout(() => { fx.className = ''; void fx.offsetWidth; fx.className = 'flash'; evoT = null; holder.scale.setScalar(1); viewStage = null; setDefault(); controls.autoRotateSpeed = 1.2; jump(); confetti(60);
     toast(nome + ' evoluiu para ' + STAGES[to] + '!'); setTimeout(() => { fx.className = ''; }, 900); }, 1600);
 }
-const pick = k => { S.kind = k; viewStage = $('choose').classList.contains('on') ? 0 : null; save(); dbDel(); setDefault(); render(); $('chDesc').textContent = DESC[k]; };
+$('mdlFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('A abrir ' + f.name + '…'); const ok = await useModel(S.kind, await f.arrayBuffer(), f.name, true); if (ok) { toast('Modelo aplicado a ' + (S.names[S.kind] || NAMES[S.kind]) + '.'); show('criatura'); } };
+$('mdlReset').onclick = () => { delete custom[S.kind]; dbDel(S.kind); setDefault(); render(); toast('Voltaste ao modelo original.'); };
+const pick = k => { S.kind = k; viewStage = $('choose').classList.contains('on') ? 0 : null; save(); setDefault(); render(); $('chDesc').textContent = DESC[k]; };
 let chMode = 'first', prevKind = null;
 function openChoose(mode = 'first') { chMode = mode; prevKind = S.kind; const list = Object.keys(KINDS).filter(k => mode === 'first' || !S.owned.includes(k));
   $('picker').innerHTML = list.map(k => `<button data-k="${k}">${KINDS[k][0]}</button>`).join(''); $('picker').querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.k));
@@ -945,25 +976,28 @@ document.addEventListener('click', e => { const b = e.target.closest('#team butt
   if (e.target.closest('#unlock')) openChoose('unlock'); });
 $('chOk').onclick = () => { if (chMode === 'unlock') { if (!S.owned.includes(S.kind)) S.owned.push(S.kind); } else S.owned = [S.kind]; S.chosen = true; save(); render(); closeChoose(); };
 
-function loadBuffer(buf, name) {
-  const ext = name.split('.').pop().toLowerCase();
+function parseModel(buf, name) { return new Promise((ok, no) => { const ext = name.split('.').pop().toLowerCase();
+  const tint = o => o.traverse(m => { if (m.isMesh && m.material && !Array.isArray(m.material) && m.material.color && m.material.color.getHex() === 0xffffff && !m.material.vertexColors && !m.material.map) m.material.color.setHex(0xC8F04A); });
   try {
-    if (ext === 'glb' || ext === 'gltf') { new THREE.GLTFLoader().parse(buf, '', g => { place(g.scene); status(name); }, e => status('Não consegui abrir este GLB')); return; }
+    if (ext === 'glb' || ext === 'gltf') { new THREE.GLTFLoader().parse(buf, '', g => { g.scene.userData.anims = g.animations || []; ok(g.scene); }, no); return; }
+    if (ext === 'fbx') { const o = new THREE.FBXLoader().parse(buf, ''); o.userData.anims = o.animations || []; ok(o); return; }
+    if (ext === 'obj') { const o = new THREE.OBJLoader().parse(new TextDecoder().decode(buf)); tint(o); ok(o); return; }
     let obj;
     if (ext === '3mf') obj = new THREE.ThreeMFLoader().parse(buf);
     else if (ext === 'stl') { const geo = new THREE.STLLoader().parse(buf); geo.computeVertexNormals(); obj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: geo.hasColors ? 0xffffff : 0xC8F04A, vertexColors: !!geo.hasColors, roughness: .6})); }
-    else { status('Formato não suportado'); return; }
-    const w = new THREE.Group(); obj.rotation.x = -Math.PI / 2; w.add(obj); w.updateMatrixWorld(true);
-    obj.traverse(m => { if (m.isMesh && m.material && m.material.color && m.material.color.getHex() === 0xffffff && !m.material.vertexColors && !m.material.map) m.material.color.setHex(0xC8F04A); });
-    place(w); status(name);
-  } catch (e) { status('Não consegui abrir este ficheiro'); }
-}
+    else { no(new Error('formato')); return; }
+    const w = new THREE.Group(); obj.rotation.x = -Math.PI / 2; w.add(obj); tint(w); ok(w);
+  } catch (e) { no(e); } }); }
+const custom = {}; let mixer = null;
+function customFor(k) { const c = custom[k]; if (!c) return null; return c.obj; }
+async function useModel(k, buf, name, store) { try { const o = await parseModel(buf, name); custom[k] = {obj: o, name}; if (store) await dbPut(buf, name, k); if (k === S.kind) { viewStage = null; setDefault(); } render(); return true; }
+  catch (e) { status('Não consegui abrir este ficheiro'); toast('Não consegui abrir ' + name + '. Experimenta convertê-lo para GLB.'); return false; } }
 
 /* modelo carregado guardado neste navegador (IndexedDB) */
 const idb = () => new Promise((ok, no) => { try { const r = indexedDB.open('gymcria', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = no; } catch (e) { no(e); } });
-const dbPut = (buf, name) => idb().then(d => d.transaction('m', 'readwrite').objectStore('m').put({buf, name}, 'model')).catch(() => {});
-const dbDel = () => idb().then(d => d.transaction('m', 'readwrite').objectStore('m').delete('model')).catch(() => {});
-const dbGet = () => idb().then(d => new Promise(ok => { const r = d.transaction('m').objectStore('m').get('model'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); })).catch(() => null);
+const dbPut = (buf, name, k) => idb().then(d => d.transaction('m', 'readwrite').objectStore('m').put({buf, name}, 'model_' + k)).catch(() => {});
+const dbDel = k => idb().then(d => { const st = d.transaction('m', 'readwrite').objectStore('m'); if (k) st.delete('model_' + k); else { st.delete('model'); st.clear(); } }).catch(() => {});
+const dbGet = function () { const key = arguments[0]; return idb().then(d => new Promise(ok => { const r = d.transaction('m').objectStore('m').get('model_' + key); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); })).catch(() => null) };
 
 
 function init3d() {
@@ -980,9 +1014,9 @@ function init3d() {
   controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 1.2;
   new ResizeObserver(resize).observe(el); resize();
   setDefault();
-  dbDel();
+  S.owned.forEach(k => dbGet(k).then(r => { if (r && r.buf) useModel(k, r.buf, r.name, false); }));
   clock = new THREE.Clock();
-  const loop = () => { requestAnimationFrame(loop); const t = clock.getElapsedTime(); if (current) current.tick(t);
+  const loop = () => { requestAnimationFrame(loop); const t = clock.getElapsedTime(); if (current) current.tick(t); if (mixer) mixer.update(1 / 60);
     if (jumpT != null) { const u = t - jumpT; if (u > 1.2) { jumpT = null; holder.position.y = 0; holder.scale.setScalar(1); } else { holder.position.y = Math.abs(Math.sin(u * Math.PI * 2.5)) * .35 * (1 - u / 1.2); holder.scale.set(1, 1 + Math.sin(u * Math.PI * 5) * .04 * (1 - u / 1.2), 1); } }
     if (evoT != null) { const u = Math.min(1, (t - evoT) / 1.6); holder.scale.setScalar(1 + Math.sin(t * 22) * .05 * u); }
     controls.update(); renderer.render(scene, camera); }; loop();

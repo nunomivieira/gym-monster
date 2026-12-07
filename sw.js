@@ -1,5 +1,5 @@
 // Gym Monster: funciona offline e vai sempre buscar a versão mais recente quando há internet
-const C = 'gym-monster-v2';
+const C = 'gym-monster-v4';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
